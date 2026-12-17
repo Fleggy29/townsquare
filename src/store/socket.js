@@ -68,12 +68,7 @@ class LiveSession {
   }
 
   /**
-   * Send a message directly to a single playerId, if provided.
-   * Otherwise broadcast it.
-   * @param playerId player ID or "host", optional
-   * @param command
-   * @param params
-   * @private
+   * Send an integrated chat command over the authenticated session socket.
    */
   sendChat(command, params) {
     this._send(command, params);
