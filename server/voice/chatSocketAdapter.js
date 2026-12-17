@@ -62,7 +62,8 @@ class ChatSocketAdapter {
           });
         }
       }
-      this._sendState(ws);
+      if (channels) this._refresh(ws.channel, channels);
+      else this._sendState(ws);
     } catch (error) {
       this._send(ws, "chat:error", { message: error.message });
     }
