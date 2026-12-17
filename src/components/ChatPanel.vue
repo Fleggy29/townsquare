@@ -113,7 +113,9 @@ export default {
   computed: {
     ...mapState(["session"]),
     ...mapState("players", ["players"]),
-    ...mapState("chat", ["chat"]),
+    chat() {
+      return this.$store.state.chat;
+    },
     canSend() {
       return !!this.chat.currentConversationId ||
         (this.chat.phase === "day" && !!this.chat.currentRoomId);
