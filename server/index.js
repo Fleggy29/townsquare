@@ -188,7 +188,7 @@ wss.on("connection", function connection(ws, req) {
     channels[ws.channel] = [];
   }
   channels[ws.channel].push(ws);
-  chatSocketAdapter.connect(ws);
+  chatSocketAdapter.connect(ws, channels);
   // start ping pong
   ws.ping(noop);
   ws.on("pong", heartbeat);
