@@ -43,11 +43,9 @@ const mutations = {
 };
 
 const actions = {
-  send({ commit }, { command, params }) {
-    commit("clearError");
-    // The socket plugin observes this action and sends the command over the
-    // authenticated live-session connection.
-  },
+  // The socket plugin observes this action and sends its payload over the
+  // authenticated live-session connection.
+  send() {},
 };
 
 export default {
