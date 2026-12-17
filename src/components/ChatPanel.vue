@@ -47,13 +47,8 @@
           <div v-for="conversation in chat.conversations" :key="conversation.id" class="chat-conversation">
             <button
               :class="{ selected: chat.currentConversationId === conversation.id }"
-              @click="selectConversation(conversation.id)"
+              @click="openConversation(conversation.id)"
             >{{ conversation.kind === "night-private" ? "Night conversation" : "Private conversation" }}</button>
-            <button
-              v-if="session.isSpectator"
-              class="secondary"
-              @click="storytellerJoin(conversation.id)"
-            >Join</button>
           </div>
 
           <div v-if="chat.phase === 'day' || session.isSpectator" class="chat-ping">
@@ -183,8 +178,12 @@ export default {
       this.send("chat:ping", { recipientId: this.recipientId });
       this.recipientId = "";
     },
-    storytellerJoin(conversationId) {
-      this.send("chat:storytellerJoin", { conversationId });
+    openConversation(conversationId) {
+      if (this.session.isSpectator) {
+        this.send("chat:storytellerJoin", { conversationId });
+      } else {
+        this.selectConversation(conversationId);
+      }
     },
     selectConversation(conversationId) {
       this.$store.commit("chat/setHistory", { messages: [] });
