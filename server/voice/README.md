@@ -1,31 +1,41 @@
-# Integrated voice and text chat foundation
+# Integrated voice and text chat
 
-This directory contains the server-side room and conversation state machine.
+The server-side conversation state machine and its first WebSocket adapter live
+in this directory. The adapter is connected to the existing Town Square socket
+server; the Vue client and audio transport are not connected yet.
 
-## Implemented in this first slice
+## Implemented
 
 - Session-scoped open rooms and private conversations.
 - Day player pings with accept/decline and recipient-conversation priority.
-- Moving a sender out of their old conversation while preserving its remaining members.
 - Storyteller direct-join permissions.
 - Night-time Storyteller-to-player requests only.
-- Night private conversations are overlays; players stay in shared Town Square.
-- Night player views omit participant lists, room membership and private conversations.
-- Server-side message-recipient checks.
-- Phase changes cancel pings and close private conversations.
+- Night private conversations remain overlays on the shared Town Square.
+- Night player state omits participant lists, room membership and private conversations.
+- Authenticated WebSocket commands. Sender identity is always taken from the
+  server's `ws.playerId`, never from a client-supplied sender field.
+- Room and conversation membership checks for text messages and history reads.
+- In-memory text message history, limited to the latest 100 messages per room
+  or conversation and lost when the server restarts.
+- Phase changes clear pending requests and active conversations.
 
-## Not connected yet
+## WebSocket commands
 
-This domain layer is not yet wired into the existing WebSocket server or Vue
-client. It does not stream audio or persist text messages.
+Clients send the existing `[command, params]` JSON envelope:
 
-Next:
-1. Add authenticated WebSocket commands. Derive sender identity from the socket,
-   never from a client-supplied sender ID.
-2. Add a LiveKit server adapter with short-lived access tokens and server-owned
-   room/track permissions.
-3. Add the LiveKit browser client and Vue microphone, room, ping and chat controls.
-4. Persist messages with conversation-level access checks and retention controls.
+- `chat:getState`
+- `chat:createRoom` — Storyteller only; `{ name }`
+- `chat:joinRoom` — `{ roomId }`
+- `chat:ping` — `{ recipientId }`
+- `chat:respond` — `{ pingId, accepted }`
+- `chat:storytellerJoin` — Storyteller only; `{ conversationId }`
+- `chat:endConversation` — `{ conversationId }`
+- `chat:message` — `{ conversationId?, text }`
+- `chat:getHistory` — `{ conversationId? }`
+
+Server events include `chat:state`, `chat:message`, `chat:history`, and
+`chat:error`. State is sent individually to each socket; do not replace this
+with a channel-wide broadcast because night-time presence must remain private.
 
 ## Tests
 
@@ -33,6 +43,16 @@ Run from the repository root:
 
 ```sh
 node server/voice/voiceManager.test.js
+node server/voice/chatSocketAdapter.test.js
 ```
 
-No third-party dependencies are required.
+The tests are included in the repository. They have not been executed in the
+GitHub editing environment.
+
+## Not implemented yet
+
+- Vue UI for room lists, text chat, notifications and accept/decline.
+- LiveKit tokens, audio rooms, microphone controls and private audio routing.
+- Persistent message storage, moderation and retention settings.
+- Reconciliation of participant display names with claimed seats.
+- Production deployment/configuration for the audio service.
