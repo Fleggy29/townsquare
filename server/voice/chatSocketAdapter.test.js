@@ -24,9 +24,9 @@ function run() {
   const bob = socket("__s_bob", "testgame");
   const channels = { testgame: [host, alice, bob] };
 
-  adapter.connect(host);
-  adapter.connect(alice);
-  adapter.connect(bob);
+  adapter.connect(host, channels);
+  adapter.connect(alice, channels);
+  adapter.connect(bob, channels);
 
   // Player identity is taken from the WebSocket, never from message payload.
   adapter.handle(alice, "chat:ping", {
@@ -63,6 +63,15 @@ function run() {
   assert.strictEqual(privateState.participants, undefined);
   assert.strictEqual(privateState.rooms[0].participantIds, undefined);
   assert.strictEqual(last(bob, "chat:state")[1].pendingPings.length, 0);
+
+  // Players who connect before the Storyteller receive state once the host arrives.
+  const earlyAdapter = new ChatSocketAdapter();
+  const earlyHost = socket("host", "earlygame");
+  const earlyPlayer = socket("__s_early", "earlygame");
+  const earlyChannels = { earlygame: [earlyHost, earlyPlayer] };
+  earlyAdapter.connect(earlyPlayer, earlyChannels);
+  earlyAdapter.connect(earlyHost, earlyChannels);
+  assert(last(earlyPlayer, "chat:state"));
 
   console.log("ChatSocketAdapter tests passed");
 }

@@ -68,6 +68,13 @@ class LiveSession {
   }
 
   /**
+   * Send an integrated chat command over the authenticated session socket.
+   */
+  sendChat(command, params) {
+    this._send(command, params);
+  }
+
+  /**
    * Send a message directly to a single playerId, if provided.
    * Otherwise broadcast it.
    * @param playerId player ID or "host", optional
@@ -97,6 +104,7 @@ class LiveSession {
     } else {
       this.sendGamestate();
     }
+    this._send("chat:getState", {});
     this._ping();
   }
 
@@ -129,6 +137,18 @@ class LiveSession {
       console.log("unsupported socket message", data);
     }
     switch (command) {
+      case "chat:state":
+        this._store.commit("chat/setState", params || {});
+        break;
+      case "chat:message":
+        this._store.commit("chat/addMessage", params || {});
+        break;
+      case "chat:history":
+        this._store.commit("chat/setHistory", params || {});
+        break;
+      case "chat:error":
+        this._store.commit("chat/setError", params && params.message);
+        break;
       case "getGamestate":
         this.sendGamestate(params);
         break;
@@ -1119,6 +1139,13 @@ class LiveSession {
 export default (store) => {
   // setup
   const session = new LiveSession(store);
+
+  // Route chat actions through the existing authenticated WebSocket.
+  store.subscribeAction(({ type, payload }) => {
+    if (type === "chat/send" && payload) {
+      session.sendChat(payload.command, payload.params || {});
+    }
+  });
 
   // listen to actions
   store.subscribeAction(({ type }) => {
