@@ -40,12 +40,20 @@ class ChatSocketAdapter {
     this._clients(channel, channels).forEach((client) => this._sendState(client));
   }
 
-  connect(ws) {
+  connect(ws, channels) {
     try {
       if (ws.playerId === "host") {
         if (!this.voice.sessions.has(ws.channel)) {
           this.voice.createSession(ws.channel, "host");
         }
+        // A player can arrive before the Storyteller. Register any already
+        // connected sockets now that the session exists.
+        const session = this.voice._session(ws.channel);
+        (channels[ws.channel] || []).forEach((client) => {
+          if (client.playerId !== "host" && !session.participants.has(client.playerId)) {
+            this.voice.addParticipant(ws.channel, client.playerId, { displayName: "Player" });
+          }
+        });
       } else if (this.voice.sessions.has(ws.channel)) {
         const session = this.voice._session(ws.channel);
         if (!session.participants.has(ws.playerId)) {
