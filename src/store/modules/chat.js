@@ -45,7 +45,9 @@ const mutations = {
 const actions = {
   // The socket plugin observes this action and sends its payload over the
   // authenticated live-session connection.
-  send() {},
+  send({ commit }) {
+    commit("clearError");
+  },
 };
 
 export default {
