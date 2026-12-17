@@ -25,6 +25,10 @@ const mutations = {
   },
   addMessage(state, payload) {
     if (!payload || !payload.message) return;
+    const isCurrentContext = payload.conversationId
+      ? payload.conversationId === state.currentConversationId
+      : !state.currentConversationId && payload.roomId === state.currentRoomId;
+    if (!isCurrentContext) return;
     if (!state.messages.some((message) => message.id === payload.message.id)) {
       state.messages.push(payload.message);
       if (state.messages.length > 100) state.messages.shift();
