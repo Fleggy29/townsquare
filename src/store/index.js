@@ -4,6 +4,7 @@ import persistence from "./persistence";
 import socket from "./socket";
 import players from "./modules/players";
 import session from "./modules/session";
+import chat from "./modules/chat";
 import editionJSON from "../editions.json";
 import rolesJSON from "../roles.json";
 import nightJSON from "../nightsheet.json";
@@ -116,6 +117,7 @@ export default new Vuex.Store({
   modules: {
     players,
     session,
+    chat,
   },
   state: {
     grimoire: {
