@@ -129,6 +129,9 @@ class ChatSocketAdapter {
         case "chat:message":
           this._sendMessage(ws, params, channels);
           break;
+        case "chat:getHistory":
+          this._sendHistory(ws, params);
+          break;
         default:
           throw new Error("Unknown chat command");
       }
@@ -136,6 +139,25 @@ class ChatSocketAdapter {
       this._send(ws, "chat:error", { message: error.message });
     }
     return true;
+  }
+
+  _sendHistory(ws, params) {
+    const conversationId = params && params.conversationId;
+    const session = this.voice._session(ws.channel);
+    if (session.phase === "night" && !conversationId) {
+      throw new Error("Open text chat is disabled at night");
+    }
+    // This call validates that the requester belongs to the requested room/conversation.
+    this.voice.getMessageRecipients(ws.channel, ws.playerId, conversationId || null);
+    const actor = this.voice._player(session, ws.playerId);
+    const key = conversationId || actor.roomId;
+    const channelMessages = this.messages.get(ws.channel);
+    const history = channelMessages && channelMessages.get(key) || [];
+    this._send(ws, "chat:history", {
+      conversationId: conversationId || null,
+      roomId: conversationId ? null : actor.roomId,
+      messages: history.slice(),
+    });
   }
 
   _sendMessage(ws, params, channels) {
