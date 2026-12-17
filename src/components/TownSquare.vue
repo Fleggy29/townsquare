@@ -96,6 +96,7 @@
 
     <ReminderModal :player-index="selectedPlayer"></ReminderModal>
     <RoleModal :player-index="selectedPlayer"></RoleModal>
+    <ChatPanel />
   </div>
 </template>
 
@@ -105,6 +106,7 @@ import Player from "./Player";
 import Token from "./Token";
 import ReminderModal from "./modals/ReminderModal";
 import RoleModal from "./modals/RoleModal";
+import ChatPanel from "./ChatPanel";
 
 export default {
   components: {
@@ -112,6 +114,7 @@ export default {
     Token,
     RoleModal,
     ReminderModal,
+    ChatPanel,
   },
   computed: {
     ...mapGetters({ nightOrder: "players/nightOrder" }),
