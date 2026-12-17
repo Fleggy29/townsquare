@@ -4,6 +4,7 @@ const https = require("https");
 const { URL } = require("url");
 const WebSocket = require("ws");
 const client = require("prom-client");
+const ChatSocketAdapter = require("./voice/chatSocketAdapter");
 
 // Create a Registry which registers the metrics
 const register = new client.Registry();
@@ -46,6 +47,7 @@ function heartbeat() {
 
 // map of channels currently in use
 const channels = {};
+const chatSocketAdapter = new ChatSocketAdapter();
 
 // metrics
 const metrics = {
@@ -186,6 +188,7 @@ wss.on("connection", function connection(ws, req) {
     channels[ws.channel] = [];
   }
   channels[ws.channel].push(ws);
+  chatSocketAdapter.connect(ws);
   // start ping pong
   ws.ping(noop);
   ws.on("pong", heartbeat);
@@ -203,6 +206,14 @@ wss.on("connection", function connection(ws, req) {
       metrics.connection_terminated_spam.inc();
       return;
     }
+    let parsedMessage;
+    try {
+      parsedMessage = JSON.parse(data);
+    } catch (e) {
+      return;
+    }
+    const [incomingCommand, incomingParams] = parsedMessage;
+    if (chatSocketAdapter.handle(ws, incomingCommand, incomingParams, channels)) return;
     const messageType = data.toLocaleLowerCase().substr(1).split(",", 1).pop();
     switch (messageType) {
       case '"ping"':
@@ -250,6 +261,9 @@ wss.on("connection", function connection(ws, req) {
         }
         break;
       default:
+        if (incomingCommand === "isNight") {
+          chatSocketAdapter.syncPhase(ws, !!incomingParams, channels);
+        }
         // all other messages
         console.log(
           new Date(),
@@ -266,6 +280,14 @@ wss.on("connection", function connection(ws, req) {
         });
         break;
     }
+  });
+  ws.on("close", function close() {
+    const channelClients = channels[ws.channel];
+    if (channelClients) {
+      const index = channelClients.indexOf(ws);
+      if (index >= 0) channelClients.splice(index, 1);
+    }
+    chatSocketAdapter.disconnect(ws, channels);
   });
 });
 
